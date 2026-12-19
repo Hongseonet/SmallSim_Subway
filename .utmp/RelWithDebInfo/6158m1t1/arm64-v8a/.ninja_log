@@ -1,0 +1,10 @@
+# ninja log v5
+87	2282	8190447798335401	GameActivity/CMakeFiles/game.dir/UGAEntry.cpp.o	aa1888c9ff6159e7
+11	2352	8190447799033621	GameActivity/CMakeFiles/game.dir/UGAConfiguration.cpp.o	6f43d1c6d2234fef
+59	2408	8190447799730056	GameActivity/CMakeFiles/game.dir/UGAInputKeyEvent.cpp.o	52e8c9141acd7392
+30	2639	8190447801992356	GameActivity/CMakeFiles/game.dir/UGADebug.cpp.o	d41606e325b8d570
+139	2717	8190447802948972	GameActivity/CMakeFiles/game.dir/UGASoftKeyboard.cpp.o	5f9e0deab04c2e37
+105	2742	8190447803208717	GameActivity/CMakeFiles/game.dir/UGAInputMotionEvent.cpp.o	3036cc388135d327
+42	2938	8190447805094164	GameActivity/CMakeFiles/game.dir/UGAInput.cpp.o	3fcbec33f4a4ab3
+1	3043	8190447806210750	GameActivity/CMakeFiles/game.dir/UGAApplication.cpp.o	fbe41105132bee39
+3043	3211	8190447807952452	C:/Work/Unity_Subway_Train/Library/Bee/Android/Prj/IL2CPP/Gradle/unityLibrary/build/intermediates/cxx/RelWithDebInfo/6158m1t1/obj/arm64-v8a/libgame.so	b53a34e3ca946aee
