@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: 0f3f71537a3821d4cba0c1642398c459
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 100100000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 317175
+  packageName: Modular Subway Tunnels
+  packageVersion: 1.1
+  assetPath: Assets/Abandoned World/Modular Subway Tunnels/Prefabs/Electrical_equipment/SM_disel_generator_element.prefab
+  uploadId: 756809

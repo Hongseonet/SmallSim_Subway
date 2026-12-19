@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 735855c4d61d470c9dea5e7ec2101c00, type: 3}
+  m_Name: SubwayTunnelSet
+  m_EditorClassIdentifier: 
+  tunnels:
+  - {fileID: 8461740192871928063, guid: c31b3c1cfcac01146a6372d550d7a4f5, type: 3}
+  - {fileID: 39922124784243975, guid: e4d2e67926c8e4a41842d7cad67f9242, type: 3}
+  - {fileID: 7103681872466380119, guid: 3553c3f429286db45ac487565e6e305b, type: 3}
+  - {fileID: 6412435641338997005, guid: f278d84335f259d44833402260bc6880, type: 3}
+  - {fileID: 8461740192871928063, guid: c31b3c1cfcac01146a6372d550d7a4f5, type: 3}
+  - {fileID: 6239938510683768735, guid: 320b633be3f81d54d95293ca1182d738, type: 3}
+  - {fileID: 6567751152748681440, guid: bc729d22863edc146870fd29f8029dd8, type: 3}
+  - {fileID: 39922124784243975, guid: e4d2e67926c8e4a41842d7cad67f9242, type: 3}
+  tunnelWires:
+  - {fileID: 8330180364927363938, guid: 62d219a799928304a8aa373b5de34759, type: 3}
+  - {fileID: 1641363350965939712, guid: dbc55486b889c2f4f879dac1d3023512, type: 3}
+  - {fileID: 0}
+  - {fileID: 1641363350965939712, guid: dbc55486b889c2f4f879dac1d3023512, type: 3}
+  - {fileID: 8330180364927363938, guid: 62d219a799928304a8aa373b5de34759, type: 3}
+  - {fileID: 0}
+  - {fileID: 8330180364927363938, guid: 62d219a799928304a8aa373b5de34759, type: 3}
+  - {fileID: 1641363350965939712, guid: dbc55486b889c2f4f879dac1d3023512, type: 3}
+  rails:
+  - {fileID: 2465421095818906589, guid: 24956773d5af44449803c6feecdf31c6, type: 3}
+  - {fileID: 2795415808581300613, guid: 09d26936752c86c4aaae964868f93793, type: 3}
+  railToCabFloor: 1
+  lampSpacing: 16
+  lampHeight: 3.2
+  lampSideOffset: 3.3
+  viewAhead: 170
+  keepBehind: 30
+  fogColor: {r: 0.02, g: 0.022, b: 0.025, a: 1}
+  fogStart: 25
+  fogEnd: 160
+  headlights: 1

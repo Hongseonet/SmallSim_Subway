@@ -1,0 +1,16 @@
+fileFormatVersion: 2
+guid: 23ca861493dc1144aa3017de370de988
+ShaderImporter:
+  externalObjects: {}
+  defaultTextures: []
+  nonModifiableTextures: []
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 317175
+  packageName: Modular Subway Tunnels
+  packageVersion: 1.1
+  assetPath: Assets/Abandoned World/Modular Subway Tunnels/Shaders/SH_AW_PBR_ORM_2side.shader
+  uploadId: 756809
