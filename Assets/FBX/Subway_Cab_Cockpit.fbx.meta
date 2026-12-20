@@ -7,6 +7,46 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: Panel_Ivory
+    second: {fileID: 2100000, guid: ef555f797e954919b194d6b6903e87a9, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Blind_Grey
+    second: {fileID: 2100000, guid: 750fdeb9541e470c9a576816f2b4414c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Metal_Aluminium
+    second: {fileID: 2100000, guid: 028f95df1e284ccfafd8a2ad5d2ee995, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Paint_Red
+    second: {fileID: 2100000, guid: 36360f1f9bcf4724b3d223f2a138d2fa, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Cab_Decals
+    second: {fileID: 2100000, guid: 282589f3f1f640c1963b5c64d7b9b453, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Cab_Floor
+    second: {fileID: 2100000, guid: fcb45e25726f42e590fbda52febd5ca5, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Cab_Glow
+    second: {fileID: 2100000, guid: 5871e89055af40fdbbf77ed7e30238c5, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Screen_TCMS
+    second: {fileID: 2100000, guid: 0882257ba1e4450419173f1711ba83ad, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: Button_Blue
     second: {fileID: 2100000, guid: a853f509edb854e49aebd1da2ed318fa, type: 2}
   - first:

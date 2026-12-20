@@ -7,7 +7,7 @@ namespace SubwayCab
     /// <summary>
     /// Wires up the subway cab model at runtime: finds the parts by name, makes buttons/levers/switches
     /// touchable, runs a tiny traction model (speed, brake pressure, gauges), builds a moving track outside
-    /// and builds the driver HUD (uGUI Canvas, CabHud). Added automatically by CabBootstrap to any model that contains "Mascon_Lever".
+    /// and drives the Cab_HUD Canvas placed in the scene (CabHud). Added automatically by CabBootstrap to any model that contains "Mascon_Lever".
     /// </summary>
     public class CabController : MonoBehaviour
     {
@@ -28,7 +28,7 @@ namespace SubwayCab
 
         public NotchLever mascon;
         public NotchLever reverser;
-        GaugeNeedle _gSpeed, _gBrakeCyl, _gBrakePipe;
+        GaugeNeedle _gSpeed, _gBrakeCyl, _gMainRes;
 
         Dictionary<string, Transform> _parts;
         float _unit = 1f;
@@ -45,8 +45,13 @@ namespace SubwayCab
             { "Btn_Emergency_L", "비상정지" }, { "Btn_Emergency_R", "비상정지" },
             { "Btn_DoorOpen", "출입문 열기" }, { "Btn_DoorClose", "출입문 닫기" },
             { "Btn_Horn", "기적" }, { "Lamp_Amber", "경고등" },
-            { "Rotary_Mode", "운전모드" }, { "Rotary_Headlight", "전조등" }, { "Rotary_Selector", "모드 선택" },
-            { "KeySwitch_Master", "마스터 키" },
+            { "Rotary_Mode", "운전모드" }, { "Rotary_Headlight", "전조등" }, { "Rotary_Selector", "운전실 공조" },
+            { "KeySwitch_Master", "운전실 키" },
+            { "Btn_PantoUp", "팬터 상승" }, { "Btn_PantoDown", "팬터 하강" }, { "Btn_MCB", "주차단기" }, { "Btn_Reset", "리셋" },
+            { "Btn_CabLight", "운전실등" }, { "Btn_RoomLight", "객실등" }, { "Btn_Wiper", "와이퍼" }, { "Btn_Washer", "세척" },
+            { "Btn_Buzzer", "차장 호출" }, { "Btn_Cool", "객실 냉방" }, { "Btn_Heat", "객실 난방" }, { "Btn_Vent", "환기" },
+            { "Btn_Defrost", "성에 제거" }, { "Btn_ATS", "ATS 확인" }, { "Btn_PA", "안내방송" }, { "Btn_EmgLight", "비상등" },
+            { "Btn_Parking", "주차제동" },
         };
 
         void Awake()
@@ -72,7 +77,12 @@ namespace SubwayCab
             }
             SetupCamera();
             SetupAudio();
-            if (showHud) _hud = CabHud.Create(this);
+            if (showHud)
+            {
+                _hud = FindInScenes<CabHud>();                 // the Cab_HUD Canvas placed in the scene
+                if (_hud != null) _hud.Bind(this);
+                else Debug.LogWarning("[SubwayCab] No Cab_HUD (CabHud) found in the scene; the driver HUD is not shown.");
+            }
         }
 
         Transform Part(string n) => _parts.TryGetValue(n, out var t) ? t : null;
@@ -162,7 +172,7 @@ namespace SubwayCab
             {
                 var k = AddControl<RotarySwitch>(key, key.name);
                 k.pivot = MakePivot(key, "KeySwitch_Master_Key", "KeySwitch_Master_KeyHead");
-                k.angles = new[] { 0f, -90f };
+                k.angles = new[] { 0f, 90f };   // OFF (up) -> ON (right)
                 k.index = 0;
                 AddSphere(key, 0.03f, 0.03f);
             }
@@ -206,9 +216,9 @@ namespace SubwayCab
 
         void SetupGauges()
         {
-            _gBrakeCyl = Gauge("Gauge_BrakeCylinder", 0.12f);
-            _gSpeed = Gauge("Gauge_MainReservoir", 0.55f);   // centre gauge used as speedometer
-            _gBrakePipe = Gauge("Gauge_BrakePipe", 0.35f);
+            _gSpeed = Gauge("Gauge_Speed", 0f);                       // 0-120 km/h dial
+            _gBrakeCyl = Gauge("Gauge_BrakeCylinder", 0.03f);         // 0-10 kgf/cm2 dials
+            _gMainRes = Gauge("Gauge_MainReservoir", 0.82f);
         }
 
         /// <summary>
@@ -270,7 +280,7 @@ namespace SubwayCab
         {
             var go = new GameObject("Cab_CeilingLight");
             go.transform.SetParent(transform, false);
-            go.transform.localPosition = new Vector3(0f, 0.1f, 2.2f);
+            go.transform.localPosition = new Vector3(0f, -0.4f, 2.05f);
             var l = go.AddComponent<Light>();
             l.type = LightType.Point;
             l.range = 4f * _unit;
@@ -384,9 +394,9 @@ namespace SubwayCab
             float bcTarget = n < 0 ? (eb ? 1f : -n / 3f * 0.8f) : 0f;
             brakeCylinder = Mathf.Lerp(brakeCylinder, bcTarget, Time.deltaTime * 3f);
 
-            if (_gSpeed) _gSpeed.value = 0.02f + speedKmh / 100f * 0.96f;
-            if (_gBrakeCyl) _gBrakeCyl.value = 0.03f + brakeCylinder * 0.85f;
-            if (_gBrakePipe) _gBrakePipe.value = 0.6f - brakeCylinder * 0.3f;
+            if (_gSpeed) _gSpeed.value = speedKmh / 120f;
+            if (_gBrakeCyl) _gBrakeCyl.value = 0.03f + brakeCylinder * 0.42f;
+            if (_gMainRes) _gMainRes.value = 0.82f - brakeCylinder * 0.04f;
 
             MoveTrack(speedKmh / 3.6f * Time.deltaTime * (rev == 2 ? -1f : 1f));
         }
@@ -446,7 +456,7 @@ namespace SubwayCab
             _audio.PlayOneShot(clip, vol);
         }
 
-        // ------------------------------------------------------------------ HUD (uGUI Canvas, see CabHud)
+        // ------------------------------------------------------------------ HUD (Cab_HUD Canvas in the scene, see CabHud)
         CabHud _hud;
 
         public void Toast(string s) { if (_hud != null) _hud.ShowToast(s); }

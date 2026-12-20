@@ -120,7 +120,7 @@ namespace SubwayCab
     public class RotarySwitch : CabControl
     {
         public Transform pivot;
-        public float[] angles = { 50f, 0f, -50f };
+        public float[] angles = { -50f, 0f, 50f };   // left, centre, right as seen by the driver
         public int index = 1;
 
         public override void Tap()
