@@ -88,8 +88,24 @@ namespace SubwayCab
         Transform Part(string n) => _parts.TryGetValue(n, out var t) ? t : null;
 
         // ------------------------------------------------------------------ setup
+        /// <summary>Makes sure the textured cab materials really carry their textures (and reports what it found).</summary>
+        static void BindTextures()
+        {
+            foreach (var n in new[] { "Cab_Glow", "Cab_Decals", "Cab_Floor" })
+            {
+                var m = Resources.Load<Material>("SubwayCabMaterials/" + n);
+                var t = Resources.Load<Texture2D>("SubwayCabMaterials/" + n + "_Tex");
+                Texture bound = m != null && m.HasProperty("_BaseMap") ? m.GetTexture("_BaseMap") : null;
+                Debug.Log($"[SubwayCab] {n}: material={(m != null ? m.shader.name : "missing")}, texture={(t != null ? t.width + "x" + t.height + " " + t.format : "missing")}, bound={(bound != null ? bound.name : "none")}");
+                if (m == null || t == null || bound == t) continue;
+                if (m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", t);
+                if (m.HasProperty("_MainTex")) m.SetTexture("_MainTex", t);
+            }
+        }
+
         void ApplyMaterials()
         {
+            BindTextures();
             // materials created by the editor script (Tools > Subway Cab) live in Resources/SubwayCabMaterials
             var cache = new Dictionary<string, Material>();
             foreach (var r in GetComponentsInChildren<Renderer>(true))
