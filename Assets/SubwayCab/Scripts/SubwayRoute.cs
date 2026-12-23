@@ -27,12 +27,17 @@ namespace SubwayCab
         public float doorTolerance = 12f;
 
         public float Distance { get; private set; }
-        public float Length => _total;
+        public float Length { get { if (_cum == null) BuildTable(); return _total; } }
+        /// <summary>The cab driving along this line (null until one attaches).</summary>
+        public CabController Cab { get; private set; }
 
         float[] _cum;
         float _total;
         Transform _cab;
         Quaternion _rotOffset = Quaternion.identity;
+
+        /// <summary>Recomputes the distance table after the points were edited.</summary>
+        public void RefreshTable() => BuildTable();
 
         void BuildTable()
         {
@@ -53,6 +58,7 @@ namespace SubwayCab
             BuildTable();
             if (_cum == null) return;
             _cab = cab.transform;
+            Cab = cab;
             Distance = Wrap(startDistance);
             Sample(Distance, out _, out var dir);
             // keep whatever way the model is rotated relative to the direction of travel
@@ -71,23 +77,30 @@ namespace SubwayCab
 
         public void Advance(float metres)
         {
-            if (_cab == null || Mathf.Abs(metres) < 1e-6f) return;
+            if (_cab == null) return;
             Distance = Wrap(Distance + metres);
             Apply();
         }
+
+        Quaternion _sway = Quaternion.identity;
+        float _bob;
+
+        /// <summary>Small body motion of the cab on top of its place on the track (rotation in the track's frame: X pitch, Z roll; bob in metres).</summary>
+        public void SetSway(Quaternion rotation, float bob) { _sway = rotation; _bob = bob; }
 
         float Wrap(float d) => loop ? Mathf.Repeat(d, _total) : Mathf.Clamp(d, 0f, _total);
 
         void Apply()
         {
             Sample(Distance, out var p, out var dir);
-            _cab.SetPositionAndRotation(p + Vector3.up * cabFloorAboveGround,
-                Quaternion.LookRotation(dir, Vector3.up) * _rotOffset);
+            _cab.SetPositionAndRotation(p + Vector3.up * (cabFloorAboveGround + _bob),
+                Quaternion.LookRotation(dir, Vector3.up) * _sway * _rotOffset);
         }
 
         /// <summary>Position on the track at distance d, and the smoothed direction of travel there.</summary>
         public void Sample(float d, out Vector3 pos, out Vector3 dir)
         {
+            if (_cum == null) BuildTable();   // usable in the editor and before a cab attaches
             pos = PointAt(d);
             Vector3 a = PointAt(d - 3f), b = PointAt(d + 3f);
             dir = b - a; dir.y = 0f;

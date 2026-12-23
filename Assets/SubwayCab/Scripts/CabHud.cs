@@ -8,7 +8,8 @@ namespace SubwayCab
 {
     /// <summary>
     /// Driver HUD on the "Cab_HUD" Canvas placed in the scene. Edit the layout, colours and fonts freely in the
-    /// editor; this component only fills in the texts, shows toasts and wires the four buttons.
+    /// editor; this component only fills in the texts, shows toasts and wires the four buttons
+    /// (accelerate, slow down, cab camera, passenger cabin camera).
     /// CabController finds it in the scene and calls Bind() at start.
     /// </summary>
     public class CabHud : MonoBehaviour
@@ -49,8 +50,23 @@ namespace SubwayCab
         {
             if (pushButton) pushButton.onClick.AddListener(() => { if (_cab) _cab.StepMascon(-1); });
             if (pullButton) pullButton.onClick.AddListener(() => { if (_cab) _cab.StepMascon(1); });
-            if (driverViewButton) driverViewButton.onClick.AddListener(() => { var r = Rig(); if (r) r.SetView(false); });
-            if (overviewButton) overviewButton.onClick.AddListener(() => { var r = Rig(); if (r) r.SetView(true); });
+            if (driverViewButton) driverViewButton.onClick.AddListener(() =>
+            {
+                if (TrainConsist.Instance) TrainConsist.Instance.cabinView = false;
+                var r = Rig(); if (r) r.SetView(false);
+            });
+            // second camera button: the view from inside the first passenger car (the wide cab view if the scene has no train)
+            if (overviewButton)
+            {
+                overviewButton.onClick.AddListener(() =>
+                {
+                    var r = Rig();
+                    if (TrainConsist.Instance) { TrainConsist.Instance.cabinView = true; if (r) r.SetView(false); }
+                    else if (r) r.SetView(true);
+                });
+                var label = overviewButton.GetComponentInChildren<TMP_Text>(true);
+                if (label) label.text = "카메라\n객실";
+            }
             if (toastPanel) toastPanel.gameObject.SetActive(false);
         }
 

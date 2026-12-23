@@ -24,7 +24,10 @@ namespace SubwayCab
         [Header("State (read only)")]
         public float speedKmh;
         public float brakeCylinder;
+        [Tooltip("Current acceleration, km/h per second (negative while slowing).")]
+        public float accelKmhS;
         public bool doorOpen;
+        float _pitch;
 
         public NotchLever mascon;
         public NotchLever reverser;
@@ -402,10 +405,24 @@ namespace SubwayCab
             int dir = rev == 0 ? 1 : rev == 2 ? -1 : 0;
             bool eb = mascon != null && mascon.index == 0;
 
-            float acc = -0.25f;                                   // rolling resistance, km/h per s
-            if (n > 0 && dir != 0 && !doorOpen) acc = n * 0.9f;   // power notches
-            if (n < 0) acc = eb ? -6f : n * 1.4f;                 // brake notches
-            speedKmh = Mathf.Clamp(speedKmh + acc * Time.deltaTime, 0f, 100f);
+            // what the notch asks for (km/h per s): traction fades above ~45 km/h, running resistance grows with speed
+            float want = -(0.1f + speedKmh * speedKmh * 0.00004f);
+            if (n > 0 && dir != 0 && !doorOpen) want += n * 0.9f * Mathf.Min(1f, 45f / Mathf.Max(speedKmh, 1f));
+            if (n < 0) want = eb ? -6f : want + n * 1.4f;
+            // the train answers gradually (jerk limit), the emergency brake bites faster
+            accelKmhS = Mathf.MoveTowards(accelKmhS, want, (eb ? 12f : 3f) * Time.deltaTime);
+            if (speedKmh <= 0f && accelKmhS < 0f) accelKmhS = 0f;
+            speedKmh = Mathf.Clamp(speedKmh + accelKmhS * Time.deltaTime, 0f, 100f);
+
+            if (_route != null)
+            {
+                // body motion: nose dips under braking and lifts under power, the car rocks and bounces more the faster it goes
+                float v = speedKmh / 100f, tt = Time.time;
+                _pitch = Mathf.Lerp(_pitch, -accelKmhS * 0.1f, Time.deltaTime * 4f);
+                float roll = (Mathf.PerlinNoise(tt * 1.3f, 0.3f) - 0.5f) * 1.2f * v;
+                float bob = (Mathf.PerlinNoise(tt * 6.5f, 1.7f) - 0.5f) * 0.014f * v;
+                _route.SetSway(Quaternion.Euler(_pitch, 0f, roll), bob);
+            }
 
             float bcTarget = n < 0 ? (eb ? 1f : -n / 3f * 0.8f) : 0f;
             brakeCylinder = Mathf.Lerp(brakeCylinder, bcTarget, Time.deltaTime * 3f);
