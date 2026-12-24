@@ -25,8 +25,53 @@ namespace SubwayCab
 
         static StationDressingBuilder() { EditorApplication.delayCall += AutoApplyOnce; }
 
+        const string SignalFixMarker = "Library/SubwaySignalFix.applied";
+
+        /// <summary>
+        /// Departure signals placed while TrackSignal still shared StationDecor.cs have no script asset behind them, which
+        /// makes the built player reject the scene. This puts a proper TrackSignal on each (once, and from the menu).
+        /// </summary>
+        [MenuItem("Tools/Subway Cab/Repair Departure Signals")]
+        static void RepairSignals()
+        {
+            var route = FindRoute();
+            if (route == null) return;
+            var saved = new Dictionary<Material, Material>();
+            int n = 0;
+            foreach (var t in route.GetComponentsInChildren<Transform>(true))
+            {
+                if (t.name != "Departure_Signal") continue;
+                var old = t.GetComponent<TrackSignal>();
+                int station = old != null ? old.station : (t.parent != null && t.parent.parent != null ? t.parent.parent.GetSiblingIndex() : 0);
+                if (old != null) Undo.DestroyObjectImmediate(old);
+                GameObjectUtility.RemoveMonoBehavioursWithMissingScript(t.gameObject);
+                var sig = Undo.AddComponent<TrackSignal>(t.gameObject);
+                sig.route = route;
+                sig.station = station;
+                var r = t.Find("Lamp_Red"); var g = t.Find("Lamp_Green");
+                sig.red = r != null ? r.GetComponent<Renderer>() : null;
+                sig.green = g != null ? g.GetComponent<Renderer>() : null;
+                StationDecor.SignalMaterials(sig);
+                sig.redOn = Persist(sig.redOn, saved); sig.redOff = Persist(sig.redOff, saved);
+                sig.greenOn = Persist(sig.greenOn, saved); sig.greenOff = Persist(sig.greenOff, saved);
+                if (sig.red != null) sig.red.sharedMaterial = sig.redOff;
+                if (sig.green != null) sig.green.sharedMaterial = sig.greenOn;
+                EditorUtility.SetDirty(sig);
+                n++;
+            }
+            if (n == 0) return;
+            AssetDatabase.SaveAssets();
+            EditorSceneManager.MarkSceneDirty(route.gameObject.scene);
+            Debug.Log($"[SubwayCab] Repaired {n} departure signals. Save the scene (Ctrl+S), then build again.", route);
+        }
+
         static void AutoApplyOnce()
         {
+            if (!File.Exists(SignalFixMarker) && !EditorApplication.isPlayingOrWillChangePlaymode && FindRoute() != null)
+            {
+                File.WriteAllText(SignalFixMarker, "Departure signals were repaired once.");
+                RepairSignals();
+            }
             if (File.Exists(Marker) || EditorApplication.isPlayingOrWillChangePlaymode) return;
             var route = FindRoute();
             if (route == null) return;                       // line not in the open scene: try again later

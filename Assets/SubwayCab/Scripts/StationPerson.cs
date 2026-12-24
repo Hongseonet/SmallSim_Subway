@@ -197,18 +197,65 @@ namespace SubwayCab
             transform.SetPositionAndRotation(pos, _dir > 0f ? rot : rot * Quaternion.Euler(0f, 180f, 0f));
         }
 
-        void Update()
-        {
-            float t = Time.time + _seed;
-            if (mode == Mode.Walk)
-            {
-                _z += _dir * _speed * Time.deltaTime;
-                if (_z > _zMax) { _z = _zMax; _dir = -1f; }
-                else if (_z < _zMin) { _z = _zMin; _dir = 1f; }
-                PlaceWalker();
+        // ------------------------------------------------------------------ boarding and leaving a train
+        [System.NonSerialized] List<Vector3> _path;
+        int _leg;
+        float _delay, _travelSpeed;
+        Mode _then;
+        Transform _thenParent;
 
-                _phase += _speed / 0.7f * Mathf.PI * Time.deltaTime;      // one step every 0.7 m
-                float sw = Mathf.Sin(_phase);
+        /// <summary>True while walking a path given to Travel().</summary>
+        public bool Travelling => _path != null;
+
+        /// <summary>
+        /// Walks through the given world points after `delay` seconds (a seated person stays seated until then), then
+        /// becomes a child of `thenParent` and stands there in mode `then`.
+        /// </summary>
+        public void Travel(List<Vector3> worldPoints, float speed, float delay, Mode then, Transform thenParent)
+        {
+            if (worldPoints == null || worldPoints.Count == 0) return;
+            _path = worldPoints; _leg = 0; _delay = delay; _travelSpeed = Mathf.Max(0.2f, speed);
+            _then = then; _thenParent = thenParent;
+        }
+
+        /// <summary>Ends a Travel() at once, at its last point (the train is about to leave).</summary>
+        public void FinishTravel()
+        {
+            if (_path == null) return;
+            transform.position = _path[_path.Count - 1];
+            EndTravel();
+        }
+
+        void EndTravel()
+        {
+            _path = null;
+            if (_thenParent != null) transform.SetParent(_thenParent, true);
+            mode = _then;
+            _hipY = 0.9f;
+            _body.localPosition = new Vector3(0f, _hipY, 0f);
+            _thighL.localRotation = _thighR.localRotation = _shinL.localRotation = _shinR.localRotation = Quaternion.identity;
+            _armL.localRotation = _armR.localRotation = Quaternion.identity;
+            _foreL.localRotation = _foreR.localRotation = Quaternion.Euler(-10f, 0f, 0f);
+        }
+
+        void TravelStep()
+        {
+            if (_delay > 0f) { _delay -= Time.deltaTime; return; }
+            mode = Mode.Stand; _hipY = 0.9f;                       // on its feet from here on
+            Vector3 target = _path[_leg], pos = transform.position;
+            Vector3 flat = target - pos; flat.y = 0f;
+            if (flat.sqrMagnitude > 1e-4f)
+                transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(flat), Time.deltaTime * 9f);
+            transform.position = Vector3.MoveTowards(pos, target, _travelSpeed * Time.deltaTime);
+            Stride(_travelSpeed);
+            if ((transform.position - target).sqrMagnitude < 1e-4f && ++_leg >= _path.Count) EndTravel();
+        }
+
+        /// <summary>One frame of the walk cycle at the given speed.</summary>
+        void Stride(float speed)
+        {
+            _phase += speed / 0.7f * Mathf.PI * Time.deltaTime;      // one step every 0.7 m
+            float sw = Mathf.Sin(_phase);
                 _thighL.localRotation = Quaternion.Euler(-sw * 26f, 0f, 0f);
                 _thighR.localRotation = Quaternion.Euler(sw * 26f, 0f, 0f);
                 _shinL.localRotation = Quaternion.Euler(Mathf.Max(0f, -Mathf.Cos(_phase)) * 38f, 0f, 0f);   // knee bends as the leg comes through
@@ -216,6 +263,19 @@ namespace SubwayCab
                 _armL.localRotation = Quaternion.Euler(sw * 18f, 0f, 0f);
                 _armR.localRotation = Quaternion.Euler(-sw * 18f, 0f, 0f);
                 _body.localPosition = new Vector3(0f, _hipY - 0.012f + Mathf.Abs(Mathf.Cos(_phase)) * 0.024f, 0f);
+        }
+
+        void Update()
+        {
+            if (_path != null) { TravelStep(); return; }
+            float t = Time.time + _seed;
+            if (mode == Mode.Walk)
+            {
+                _z += _dir * _speed * Time.deltaTime;
+                if (_z > _zMax) { _z = _zMax; _dir = -1f; }
+                else if (_z < _zMin) { _z = _zMin; _dir = 1f; }
+                PlaceWalker();
+                Stride(_speed);
                 return;
             }
 

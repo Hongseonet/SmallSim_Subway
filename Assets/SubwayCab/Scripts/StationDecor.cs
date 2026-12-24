@@ -4,27 +4,6 @@ using UnityEngine;
 namespace SubwayCab
 {
     /// <summary>
-    /// The departure signal at the end of a platform: red while the train stands there with its doors open, green otherwise.
-    /// </summary>
-    public class TrackSignal : MonoBehaviour
-    {
-        public SubwayRoute route;
-        public int station;
-        public Renderer red, green;
-        public Material redOn, redOff, greenOn, greenOff;
-        bool _stop;
-
-        void Update()
-        {
-            bool stop = route != null && route.Cab != null && route.Cab.doorOpen && route.CurrentStation() == station;
-            if (stop == _stop) return;
-            _stop = stop;
-            if (red != null) red.sharedMaterial = stop ? redOn : redOff;
-            if (green != null) green.sharedMaterial = stop ? greenOff : greenOn;
-        }
-    }
-
-    /// <summary>
     /// Furnishes one station ("Decor" under the station): tiled wall with the line's colour band behind the platform,
     /// hanging name signs, lit advertising panels on the wall across the track, a vending machine and bins, the
     /// departure signal and the stop marker. Where the walls and ceiling are is measured from the tunnel's colliders.
@@ -42,6 +21,15 @@ namespace SubwayCab
             m.EnableKeyword("_EMISSION");
             if (m.HasProperty("_EmissionColor")) m.SetColor("_EmissionColor", c * strength);
             return m;
+        }
+
+        /// <summary>The four lamp materials of a departure signal.</summary>
+        public static void SignalMaterials(TrackSignal signal)
+        {
+            signal.redOn = Glow(new Color(1f, 0.12f, 0.08f), 3f);
+            signal.greenOn = Glow(new Color(0.1f, 0.9f, 0.35f), 3f);
+            signal.redOff = M(0.22f, 0.04f, 0.04f, 0.3f);
+            signal.greenOff = M(0.04f, 0.18f, 0.08f, 0.3f);
         }
 
         static Transform Anchor(Transform parent, string name, PlatformFrame f, float z, float lateral)
@@ -152,10 +140,7 @@ namespace SubwayCab
             var signal = sg.gameObject.AddComponent<TrackSignal>();
             signal.route = f.route;
             signal.station = station;
-            signal.redOn = Glow(new Color(1f, 0.12f, 0.08f), 3f);
-            signal.greenOn = Glow(new Color(0.1f, 0.9f, 0.35f), 3f);
-            signal.redOff = M(0.22f, 0.04f, 0.04f, 0.3f);
-            signal.greenOff = M(0.04f, 0.18f, 0.08f, 0.3f);
+            SignalMaterials(signal);
             signal.red = StationDressing.Part(PrimitiveType.Sphere, sg, "Lamp_Red", new Vector3(0f, 2.47f, -0.1f), Vector3.one * 0.17f, signal.redOff).GetComponent<Renderer>();
             signal.green = StationDressing.Part(PrimitiveType.Sphere, sg, "Lamp_Green", new Vector3(0f, 2.13f, -0.1f), Vector3.one * 0.17f, signal.greenOn).GetComponent<Renderer>();
 

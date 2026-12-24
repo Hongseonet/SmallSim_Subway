@@ -30,6 +30,11 @@ namespace SubwayCab
         float _wait;
         bool _running;
 
+        /// <summary>True while a train is out on the line.</summary>
+        public bool Running => _running;
+        /// <summary>Route distance of its nose while running.</summary>
+        public float Front => _front;
+
         float TrainLength => Mathf.Max(1, cars.Count) * TrainCar.Pitch;
 
         void Start() { Show(false); }
