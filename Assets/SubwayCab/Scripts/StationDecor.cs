@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 
 namespace SubwayCab
@@ -21,6 +22,31 @@ namespace SubwayCab
             m.EnableKeyword("_EMISSION");
             if (m.HasProperty("_EmissionColor")) m.SetColor("_EmissionColor", c * strength);
             return m;
+        }
+
+        /// <summary>Font for station names written on signs (set by the editor builders; signs without it stay blank).</summary>
+        public static TMP_FontAsset SignFont;
+        /// <summary>Open-air platforms: distance of the back fence from the track centre, and the canopy height above the platform.</summary>
+        public const float OpenAirFence = 8.2f, OpenAirCanopy = 4f;
+
+        /// <summary>A line of text on a sign, readable from the side its local -Z points to; it shrinks to fit width x height (metres).</summary>
+        public static TextMeshPro Label(Transform parent, string text, Vector3 localPos, float yaw, float width, float height, Color color)
+        {
+            var go = new GameObject("Name_Text");
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPos;
+            go.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+            var t = go.AddComponent<TextMeshPro>();
+            if (SignFont != null) t.font = SignFont;
+            t.text = text;
+            t.color = color;
+            t.alignment = TextAlignmentOptions.Center;
+            t.textWrappingMode = TextWrappingModes.NoWrap;
+            t.rectTransform.sizeDelta = new Vector2(width, height);
+            t.enableAutoSizing = true;
+            t.fontSizeMin = 0.2f;
+            t.fontSizeMax = 40f;
+            return t;
         }
 
         /// <summary>The four lamp materials of a departure signal.</summary>
@@ -47,7 +73,7 @@ namespace SubwayCab
             return d < lo || d > hi ? fallback : d;
         }
 
-        public static GameObject Build(Transform parent, PlatformFrame f, float doorLine, int station, Color lineColor, Material signMaterial, List<Transform> benches)
+        public static GameObject Build(Transform parent, PlatformFrame f, float doorLine, int station, Color lineColor, Material signMaterial, List<Transform> benches, bool openAir = false)
         {
             var root = new GameObject(StationDressing.DecorName);
             root.transform.SetParent(parent, false);
@@ -57,10 +83,11 @@ namespace SubwayCab
             Physics.SyncTransforms();
             f.Pose(f.length * 0.5f, 3.6f, out var mid, out var rot);
             Vector3 toWall = rot * Vector3.right * s;
-            float wallLat = 3.6f + Probe(mid + Vector3.up * 2.75f, toWall, 5f, 1.15f, 0.3f, 4f);
-            float ceiling = 0.4f + Probe(mid + Vector3.up * 0.4f, Vector3.up, 9f, 4f, 2.6f, 8f);
+            // an open-air platform has a fence instead of a wall, a canopy instead of a ceiling and the other track across the way
+            float wallLat = openAir ? OpenAirFence - 0.1f : 3.6f + Probe(mid + Vector3.up * 2.75f, toWall, 5f, 1.15f, 0.3f, 4f);
+            float ceiling = openAir ? OpenAirCanopy : 0.4f + Probe(mid + Vector3.up * 0.4f, Vector3.up, 9f, 4f, 2.6f, 8f);
             f.Pose(f.length * 0.5f, 0f, out var centre, out _);
-            float farLat = Probe(centre + Vector3.up * 1.9f, -toWall, 7f, 4f, 1.9f, 6.5f);
+            float farLat = openAir ? 2.2f : Probe(centre + Vector3.up * 1.9f, -toWall, 7f, 4f, 1.9f, 6.5f);
             Debug.Log($"[SubwayCab] Station {station}: platform wall {wallLat:0.00} m and far wall {farLat:0.00} m from the track, ceiling {ceiling:0.00} m above the platform.");
 
             // ---- wall behind the platform: tile wainscot, white panels, line colour band
@@ -69,7 +96,7 @@ namespace SubwayCab
             float top = Mathf.Min(3.1f, ceiling - 0.15f);
             int segs = Mathf.Max(1, Mathf.CeilToInt(f.length / 10f));
             float seg = f.length / segs;
-            for (int i = 0; i < segs; i++)
+            for (int i = 0; i < segs && !openAir; i++)
             {
                 var a = Anchor(root.transform, "Wall_" + i.ToString("00"), f, (i + 0.5f) * seg, wallLat - 0.04f);
                 Box(a, "Tile", 0f, 0.55f, 0f, 0.04f, 1.1f, seg, tile);
@@ -91,6 +118,13 @@ namespace SubwayCab
                     var b = StationDressing.Part(PrimitiveType.Quad, a, "Face_B", new Vector3(0f, 2.75f, 0.034f), new Vector3(1.8f, 0.45f, 1f), signMaterial);
                     b.localRotation = Quaternion.Euler(0f, 180f, 0f);
                 }
+                else if (SignFont != null && f.route != null && station < f.route.stationNames.Length)
+                {
+                    Box(a, "Face", 0f, 2.75f, 0f, 1.8f, 0.4f, 0.066f, M(0.95f, 0.95f, 0.93f, 0.3f));
+                    Box(a, "Band", 0f, 2.585f, 0f, 1.8f, 0.07f, 0.068f, band);
+                    Label(a, f.route.stationNames[station], new Vector3(0f, 2.78f, -0.036f), 0f, 1.6f, 0.3f, new Color(0.08f, 0.08f, 0.1f));
+                    Label(a, f.route.stationNames[station], new Vector3(0f, 2.78f, 0.036f), 180f, 1.6f, 0.3f, new Color(0.08f, 0.08f, 0.1f));
+                }
                 float rod = Mathf.Max(0.1f, ceiling - 3f);
                 Box(a, "Rod", 0.8f, 3f + rod * 0.5f, 0f, 0.03f, rod, 0.03f, steel);
                 Box(a, "Rod", -0.8f, 3f + rod * 0.5f, 0f, 0.03f, rod, 0.03f, steel);
@@ -99,7 +133,7 @@ namespace SubwayCab
             // ---- lit advertising panels on the wall across the track
             Color[] ads = { new Color(0.95f, 0.85f, 0.6f), new Color(0.6f, 0.8f, 0.95f), new Color(0.95f, 0.65f, 0.6f), new Color(0.7f, 0.9f, 0.7f), new Color(0.85f, 0.75f, 0.95f) };
             int ad = station;
-            for (float z = 10f; z < f.length - 4f; z += 15f)
+            for (float z = 10f; z < f.length - 4f && !openAir; z += 15f)
             {
                 var a = Anchor(root.transform, "Ad_Panel", f, z, -(farLat - 0.07f));
                 Box(a, "Frame", 0f, 1.9f, 0f, 0.1f, 1.5f, 3.3f, dark);

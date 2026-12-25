@@ -129,7 +129,7 @@ namespace SubwayCab
             return null;
         }
 
-        static void Remove(SubwayRoute route)
+        internal static void Remove(SubwayRoute route)
         {
             var zone = FindZone(route);
             if (zone == null) return;
@@ -179,7 +179,7 @@ namespace SubwayCab
         }
 
         // ------------------------------------------------------------------ assets
-        static Material Mat(string name, Color c, float smooth, Texture2D tex = null, Texture2D emission = null)
+        internal static Material Mat(string name, Color c, float smooth, Texture2D tex = null, Texture2D emission = null)
         {
             StationDressingBuilder.EnsureFolder(Folder + "/Materials");
             string path = Folder + "/Materials/" + name + ".mat";
@@ -271,7 +271,7 @@ namespace SubwayCab
         }
 
         // ------------------------------------------------------------------ build
-        static void Build(SubwayRoute route)
+        internal static void Build(SubwayRoute route)
         {
             Undo.SetCurrentGroupName(UndoName);
             Remove(route);
@@ -372,6 +372,14 @@ namespace SubwayCab
             Opening(B + 3f, out float wlB, out float wrB, out float hoB);
             float second = -Mathf.Clamp(Mathf.Max(wlA, wlB) + 2.5f, 4f, 7f), deckL = second - 2.8f;
             const float deckR = 2.8f;
+            // alongside an open-air platform there is no right-hand walkway, parapet or mast: the platform is there
+            bool AtPlatform(float d)
+            {
+                if (route.stationStarts == null) return false;
+                for (int i = 0; i < route.stationStarts.Length; i++)
+                    if (d > route.stationStarts[i] - 1f && d < route.stationEnds[i] + 1f) return true;
+                return false;
+            }
             int segs = Mathf.Max(1, Mathf.CeilToInt((B - A) / 8f));
             float step = (B - A) / segs;
             for (int i = 0; i < segs; i++)
@@ -383,9 +391,11 @@ namespace SubwayCab
                 Run(d0, d1, second - 0.7175f, 0.29f, 0.07f, 0.16f, rail);
                 Run(d0, d1, second + 0.7175f, 0.29f, 0.07f, 0.16f, rail);
                 Run(d0, d1, (second) * 0.5f, 0.09f, 0.9f, 0.18f, concreteLight);
-                foreach (float x in new[] { deckR - 0.75f, deckL + 0.75f }) Run(d0, d1, x, 0.15f, 0.9f, 0.3f, concreteLight);
+                bool platform = AtPlatform((d0 + d1) * 0.5f);
+                foreach (float x in new[] { deckR - 0.75f, deckL + 0.75f }) if (!(platform && x > 0f)) Run(d0, d1, x, 0.15f, 0.9f, 0.3f, concreteLight);
                 foreach (float x in new[] { deckR - 0.15f, deckL + 0.15f })
                 {
+                    if (platform && x > 0f) continue;
                     Run(d0, d1, x, 0.55f, 0.3f, 1.1f, concreteLight);
                     Run(d0, d1, x, 2.05f, 0.05f, 0.05f, steel);
                     Run(d0, d1, x, 1.6f, 0.04f, 0.04f, steel);
@@ -402,11 +412,12 @@ namespace SubwayCab
             }
 
             // ---- catenary: lattice gantries across both tracks, contact and messenger wires
-            const float mastR = 2.25f, mastTop = 7.6f, beamLow = 6.7f;
+            const float mastTop = 7.6f, beamLow = 6.7f;
             float mastL = deckL + 0.55f;
             for (float d = A + 12f; d < B - 4f; d += 40f)
             {
                 var f = Frame(d);
+                float mastR = AtPlatform(d) ? StationDecor.OpenAirFence + 0.75f : 2.25f;     // behind the platform fence
                 void Bar(Vector3 a, Vector3 b, float th) => mb.Beam(f.MultiplyPoint3x4(a), f.MultiplyPoint3x4(b), th, th, steel);
                 foreach (float mx in new[] { mastR, mastL })
                 {
@@ -460,7 +471,7 @@ namespace SubwayCab
                     mb.Beam(P(d0, tx, 5.05f), P(d1, tx, 5.05f), 0.025f, 0.025f, wire, 0.01f);
                     mb.Beam(P(d0, tx, 5.9f), P(d1, tx, 5.9f), 0.025f, 0.025f, wire, 0.01f);
                 }
-                foreach (float mx in new[] { mastR, mastL }) mb.Beam(P(d0, mx, mastTop + 0.25f), P(d1, mx, mastTop + 0.25f), 0.02f, 0.02f, wire, 0.01f);
+                foreach (float mx in new[] { mastL }) mb.Beam(P(d0, mx, mastTop + 0.25f), P(d1, mx, mastTop + 0.25f), 0.02f, 0.02f, wire, 0.01f);
             }
 
             // ---- cover over the rest of the line (tunnels and stations), so they cannot be seen from outside

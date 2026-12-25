@@ -140,9 +140,10 @@ namespace SubwayCab
             foreach (var go in Existing(route)) Undo.DestroyObjectImmediate(go);
         }
 
-        static void Build(SubwayRoute route)
+        internal static void Build(SubwayRoute route)
         {
             Undo.SetCurrentGroupName(UndoName);
+            StationDecor.SignFont = AssetDatabase.LoadAssetAtPath<TMPro.TMP_FontAsset>("Assets/SubwayCab/Fonts/NotoSansKR SDF.asset");
             var dressing = route.GetComponent<StationDressing>();
             if (dressing == null) dressing = Undo.AddComponent<StationDressing>(route.gameObject);
             Remove(route);

@@ -33,6 +33,8 @@ namespace SubwayCab
     [RequireComponent(typeof(SubwayRoute))]
     public class StationDressing : MonoBehaviour
     {
+        /// <summary>A station with a child of this name is an open-air one (fence and canopy, no walls).</summary>
+        public const string OpenAirName = "OpenAir_Structure";
         public const string DoorsName = "Screen_Doors", PeopleName = "People", DecorName = "Decor";
 
         [Header("Train (used when building)")]
@@ -132,7 +134,7 @@ namespace SubwayCab
                         f.topY = c.position.y + c.lossyScale.y * 0.5f;
                         gotEdge = true;
                     }
-                    else if (c.name.StartsWith("SM_bench")) benches.Add(c);
+                    else if (c.name.StartsWith("SM_bench") || c.name.StartsWith("Bench")) benches.Add(c);
                 }
             }
             Transform parent = stationTf != null ? stationTf : transform;
@@ -146,7 +148,7 @@ namespace SubwayCab
                 if (stationTf != null)
                     foreach (Transform c in stationTf)
                         if (c.name.StartsWith("Station_Sign") && c.GetComponent<Renderer>() != null) { sign = c.GetComponent<Renderer>().sharedMaterial; break; }
-                created.Add(StationDecor.Build(parent, f, doorLine, i, lineColor, sign, benches));
+                created.Add(StationDecor.Build(parent, f, doorLine, i, lineColor, sign, benches, stationTf != null && stationTf.Find(OpenAirName) != null));
             }
             if (people && parent.Find(PeopleName) == null)
                 created.Add(StationPerson.Populate(parent, f, doorLine, moduleLength, benches,

@@ -9,13 +9,13 @@ namespace SubwayCab
 {
     /// <summary>
     /// Tools > Subway Cab > Setup Operation puts the pieces of running a service into the open scene: AutoDrive,
-    /// PassengerFlow and TrainAudio on Subway_Line (with the clips from Assets/Resources/Audio), and the automatic
+    /// PassengerFlow, PlatformCctv and TrainAudio on Subway_Line (with the clips from Assets/Resources/Audio), and the automatic
     /// driving button at the end of the HUD's button bar. Runs once by itself; safe to run again.
     /// </summary>
     [InitializeOnLoad]
     static class OperationSetup
     {
-        const string Marker = "Library/SubwayOperation2.applied";
+        const string Marker = "Library/SubwayOperation3.applied";
         const string AudioFolder = "Assets/Resources/Audio/";
         const string UndoName = "Setup Subway Operation";
 
@@ -40,6 +40,7 @@ namespace SubwayCab
             var go = route.gameObject;
             if (go.GetComponent<PassengerFlow>() == null) Undo.AddComponent<PassengerFlow>(go);
             if (go.GetComponent<AutoDrive>() == null) Undo.AddComponent<AutoDrive>(go);
+            if (go.GetComponent<PlatformCctv>() == null) Undo.AddComponent<PlatformCctv>(go);
             var audio = go.GetComponent<TrainAudio>();
             if (audio == null) audio = Undo.AddComponent<TrainAudio>(go);
 
